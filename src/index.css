@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+body {
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
+  background: #f5f7fa;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e3e8ef;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px #0f172a0a;
+}
+
+.input {
+  background: #fff;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.btn {
+  color: #fff;
+  cursor: pointer;
+  background: #3d5a80;
+  border-radius: 8px;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+}
+
+.btn:hover {
+  background: #33496a;
+}
+
+.ghost {
+  color: #334155;
+  background: #fff;
+  border: 1px solid #d5dde8;
+}
+
+.ghost:hover {
+  background: #f1f5f9;
+}
+
+.input:focus,
+.btn:focus-visible {
+  outline-offset: 1px;
+  outline: 2px solid #7c98bd;
+}
+
+table {
+  width: 100%;
+  font-size: 14px;
+}
+
+th {
+  text-align: left;
+  color: #64748b;
+  font-weight: 500;
+}
+
+th,
+td {
+  white-space: nowrap;
+  border-bottom: 1px solid #edf0f5;
+  padding: 12px 16px;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .noprint {
+    display: none !important;
+  }
+  body:has(.overlay) #root {
+    display: none !important;
+  }
+  .overlay {
+    background: none !important;
+    padding: 0 !important;
+    display: block !important;
+    position: static !important;
+  }
+  .overlay > div {
+    max-width: none !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  th,
+  td {
+    white-space: normal;
+    padding: 6px;
+  }
+}
+

@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import DataTable from '../components/DataTable';
+import FormModal from '../components/FormModal';
+import Modal from '../components/Modal';
+import RowActions from '../components/RowActions';
+import SearchInput from '../components/SearchInput';
+import { useLedger } from '../context/LedgerContext';
+import { formatCurrency, formatDate } from '../utils/format';
+
+const CUSTOMER_FIELDS = [
+  ['name', 'Contact name'],
+  ['company', 'Company'],
+  ['phone', 'Phone', 'tel'],
+  ['email', 'Email', 'email'],
+  ['address', 'Address'],
+];
+
+const validateCustomer = (values) => ({
+  ...(values.phone &&
+    !/^\d{10}$/.test(values.phone) && { phone: 'Enter 10 digits' }),
+  ...(values.email &&
+    !/^\S+@\S+\.\S+$/.test(values.email) && { email: 'Enter a valid email' }),
+});
+
+export default function CustomersPage() {
+  const { db, save, remove, toast, view } = useLedger();
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [historyCustomer, setHistoryCustomer] = useState(null);
+
+  const getCustomerInvoices = (customer) =>
+    db.invoices.filter((inv) => inv.customer.id === customer.id);
+
+  const filtered = db.customers.filter((c) =>
+    Object.values(c).join(' ').toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <SearchInput
+          label="Search customers"
+          value={search}
+          onChange={setSearch}
+        />
+        <button className="btn" onClick={() => setEditing({})}>
+          Add customer
+        </button>
+      </div>
+
+      <DataTable
+        head={['Customer', 'Phone', 'Email', 'Billed', 'History', '']}
+        empty={!filtered.length}
+      >
+        {filtered.map((customer) => {
+          const customerInvoices = getCustomerInvoices(customer);
+          const totalBilled = customerInvoices.reduce(
+            (sum, inv) => sum + inv.total,
+            0
+          );
+          return (
+            <tr key={customer.id}>
+              <td>
+                <b>{customer.name}</b>
+                <div className="text-slate-500">{customer.company}</div>
+              </td>
+              <td>{customer.phone}</td>
+              <td>{customer.email}</td>
+              <td>{formatCurrency(totalBilled)}</td>
+              <td>
+                <button
+                  className="text-[#3d5a80] font-semibold"
+                  onClick={() => setHistoryCustomer(customer)}
+                >
+                  {customerInvoices.length} invoices
+                </button>
+              </td>
+              <td>
+                <RowActions
+                  onEdit={() => setEditing(customer)}
+                  onDelete={() => setDeleting(customer)}
+                />
+              </td>
+            </tr>
+          );
+        })}
+      </DataTable>
+
+      {editing && (
+        <Modal
+          title={editing.id ? 'Edit customer' : 'Add customer'}
+          onClose={() => setEditing(null)}
+        >
+          <FormModal
+            fields={CUSTOMER_FIELDS}
+            initial={editing}
+            validate={validateCustomer}
+            onSubmit={(values) => {
+              save('customers', values);
+              setEditing(null);
+              toast('Customer saved');
+            }}
+          />
+        </Modal>
+      )}
+
+      {historyCustomer && (
+        <Modal
+          title={`${historyCustomer.name}: billing history`}
+          onClose={() => setHistoryCustomer(null)}
+        >
+          {getCustomerInvoices(historyCustomer).length ? (
+            getCustomerInvoices(historyCustomer).map((invoice) => (
+              <button
+                key={invoice.id}
+                className="flex w-full justify-between py-3 border-b border-slate-100 text-sm"
+                onClick={() => {
+                  setHistoryCustomer(null);
+                  view(invoice);
+                }}
+              >
+                <span>
+                  {invoice.number}, {formatDate(invoice.date)}
+                </span>
+                <b>{formatCurrency(invoice.total)}</b>
+              </button>
+            ))
+          ) : (
+            <p>No invoices yet.</p>
+          )}
+        </Modal>
+      )}
+
+      {deleting && (
+        <ConfirmDeleteModal
+          name={deleting.name}
+          onClose={() => setDeleting(null)}
+          onYes={() => {
+            remove('customers', deleting.id);
+            toast('Customer deleted');
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
