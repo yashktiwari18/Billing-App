@@ -1,14 +1,24 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, UserPlus } from 'lucide-react';
 import DataTable from '../components/DataTable';
 import { useLedger } from '../context/LedgerContext';
 import { calculateTotals, formatCurrency } from '../utils/format';
+import {
+  CUSTOMER_FIELDS,
+  validateCustomerFields,
+} from '../utils/customerValidation';
+
+const NEW_CUSTOMER_VALUE = '__new__';
 
 export default function BillingPage() {
   const { db, createInvoice, toast, view } = useLedger();
   const [customerId, setCustomerId] = useState('');
+  const [newCustomer, setNewCustomer] = useState({});
+  const [customerErrors, setCustomerErrors] = useState({});
   const [cart, setCart] = useState([]);
   const [discountInput, setDiscountInput] = useState('');
+
+  const isNewCustomer = customerId === NEW_CUSTOMER_VALUE;
 
   const lineItems = cart.flatMap((entry) => {
     const product = db.products.find((p) => p.id === entry.id);
@@ -24,17 +34,40 @@ export default function BillingPage() {
     }
   };
 
+  const handleCustomerSelect = (value) => {
+    setCustomerId(value);
+    setCustomerErrors({});
+  };
+
   const handleCreateInvoice = () => {
     try {
-      const customer = db.customers.find((c) => c.id === customerId);
-      if (!customer) throw new Error('Select a customer');
+      let customer;
+
+      if (isNewCustomer) {
+        const { values, errors } = validateCustomerFields(newCustomer);
+        setCustomerErrors(errors);
+        if (Object.keys(errors).length) {
+          throw new Error('Please complete the new customer details');
+        }
+        customer = values;
+      } else {
+        customer = db.customers.find((c) => c.id === customerId);
+        if (!customer) throw new Error('Select a customer or add a new one');
+      }
+
       if (!lineItems.length) throw new Error('Add at least one product');
 
       const invoice = createInvoice(customer, lineItems, discount);
       setCart([]);
       setCustomerId('');
+      setNewCustomer({});
+      setCustomerErrors({});
       setDiscountInput('');
-      toast(`${invoice.number} created, stock updated`);
+      toast(
+        isNewCustomer
+          ? `${invoice.number} created, customer saved & stock updated`
+          : `${invoice.number} created, stock updated`
+      );
       view(invoice);
     } catch (err) {
       toast(err.message, true);
@@ -45,19 +78,39 @@ export default function BillingPage() {
     <div className="grid lg:grid-cols-[1fr_320px] gap-4 items-start">
       <div className="space-y-3 min-w-0">
         <div className="grid sm:grid-cols-2 gap-2">
-          <select
-            aria-label="Customer"
-            className="input"
-            value={customerId}
-            onChange={(e) => setCustomerId(e.target.value)}
-          >
-            <option value="">Select customer</option>
-            {db.customers.map((customer) => (
-              <option key={customer.id} value={customer.id}>
-                {customer.name}, {customer.company}
-              </option>
-            ))}
-          </select>
+          <div className="flex gap-2">
+            <select
+              aria-label="Customer"
+              className="input"
+              value={customerId}
+              onChange={(e) => handleCustomerSelect(e.target.value)}
+            >
+              <option value="">Select customer</option>
+              <option value={NEW_CUSTOMER_VALUE}>+ New customer</option>
+              {db.customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}, {customer.company}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={`btn shrink-0 ${isNewCustomer ? '' : 'ghost'}`}
+              onClick={() =>
+                handleCustomerSelect(isNewCustomer ? '' : NEW_CUSTOMER_VALUE)
+              }
+              title={
+                isNewCustomer
+                  ? 'Switch to existing customer'
+                  : 'Create new customer'
+              }
+            >
+              <UserPlus size={16} />
+              <span className="hidden sm:inline">
+                {isNewCustomer ? 'Cancel' : 'New'}
+              </span>
+            </button>
+          </div>
 
           <select
             aria-label="Add product"
@@ -77,6 +130,51 @@ export default function BillingPage() {
             ))}
           </select>
         </div>
+
+        {isNewCustomer && (
+          <div className="card p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-semibold text-sm">
+                New customer details (auto-saved on invoice creation)
+              </h2>
+              <button
+                type="button"
+                className="text-xs text-[#3d5a80] font-medium"
+                onClick={() => handleCustomerSelect('')}
+              >
+                Select existing instead
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {CUSTOMER_FIELDS.map(([key, label, type = 'text']) => (
+                <label
+                  key={key}
+                  className={`text-sm text-slate-600 ${
+                    key === 'address' ? 'sm:col-span-2' : ''
+                  }`}
+                >
+                  {label}
+                  <input
+                    className="input mt-1"
+                    type={type}
+                    value={newCustomer[key] ?? ''}
+                    onChange={(e) => {
+                      setNewCustomer({ ...newCustomer, [key]: e.target.value });
+                      if (customerErrors[key]) {
+                        setCustomerErrors({ ...customerErrors, [key]: '' });
+                      }
+                    }}
+                  />
+                  {customerErrors[key] && (
+                    <span className="text-rose-700 text-xs">
+                      {customerErrors[key]}
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         <DataTable head={['Item', 'Rate', 'Qty', 'GST', 'Amount', '']}>
           {lineItems.map((item) => (
@@ -163,4 +261,3 @@ export default function BillingPage() {
     </div>
   );
 }
-

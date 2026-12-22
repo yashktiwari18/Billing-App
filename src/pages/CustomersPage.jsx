@@ -7,21 +7,12 @@ import RowActions from '../components/RowActions';
 import SearchInput from '../components/SearchInput';
 import { useLedger } from '../context/LedgerContext';
 import { formatCurrency, formatDate } from '../utils/format';
+import {
+  CUSTOMER_FIELDS,
+  validateCustomerFields,
+} from '../utils/customerValidation';
 
-const CUSTOMER_FIELDS = [
-  ['name', 'Contact name'],
-  ['company', 'Company'],
-  ['phone', 'Phone', 'tel'],
-  ['email', 'Email', 'email'],
-  ['address', 'Address'],
-];
-
-const validateCustomer = (values) => ({
-  ...(values.phone &&
-    !/^\d{10}$/.test(values.phone) && { phone: 'Enter 10 digits' }),
-  ...(values.email &&
-    !/^\S+@\S+\.\S+$/.test(values.email) && { email: 'Enter a valid email' }),
-});
+const validateCustomer = (values) => validateCustomerFields(values).errors;
 
 export default function CustomersPage() {
   const { db, save, remove, toast, view } = useLedger();

@@ -69,11 +69,15 @@ export function LedgerProvider({ children }) {
         }
       }
 
+      const resolvedCustomer = customer.id
+        ? customer
+        : { ...customer, id: generateId() };
+
       const invoice = {
         id: generateId(),
         number: `INV-${db.seq}`,
         date: new Date().toISOString(),
-        customer,
+        customer: resolvedCustomer,
         items,
         discount,
         ...calculateTotals(items, discount),
@@ -82,6 +86,9 @@ export function LedgerProvider({ children }) {
       setDb((prev) => ({
         ...prev,
         seq: prev.seq + 1,
+        customers: customer.id
+          ? prev.customers
+          : [resolvedCustomer, ...prev.customers],
         invoices: [invoice, ...prev.invoices],
         products: prev.products.map((product) => ({
           ...product,
