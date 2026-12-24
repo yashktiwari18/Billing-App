@@ -1,12 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { INITIAL_DB, STORAGE_KEY } from '../data/demoData';
+import {
+  DEMO_CATEGORIES,
+  DEMO_PURCHASES,
+  INITIAL_DB,
+  STORAGE_KEY,
+} from '../data/demoData';
 import { calculateTotals, generateId } from '../utils/format';
 
 const LedgerContext = createContext(null);
 
 function loadDb() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || INITIAL_DB;
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!parsed) return INITIAL_DB;
+    return {
+      ...INITIAL_DB,
+      ...parsed,
+      categories: parsed.categories?.length
+        ? parsed.categories
+        : DEMO_CATEGORIES,
+      purchases: parsed.purchases ?? DEMO_PURCHASES,
+      purchaseSeq: parsed.purchaseSeq ?? 1003,
+    };
   } catch {
     return INITIAL_DB;
   }
@@ -53,8 +68,31 @@ export function LedgerProvider({ children }) {
     setDb(INITIAL_DB);
   }, []);
 
+  const addCategory = useCallback((name) => {
+    const trimmed = String(name ?? '').trim();
+    if (!trimmed) {
+      throw new Error('Category name is required');
+    }
+    let added = trimmed;
+    setDb((prev) => {
+      const existing = prev.categories || DEMO_CATEGORIES;
+      const match = existing.find(
+        (cat) => cat.toLowerCase() === trimmed.toLowerCase()
+      );
+      if (match) {
+        added = match;
+        return prev;
+      }
+      return {
+        ...prev,
+        categories: [...existing, trimmed],
+      };
+    });
+    return added;
+  }, []);
+
   const createInvoice = useCallback(
-    (customer, items, discount) => {
+    (customer, items, discount, billType = 'tax') => {
       for (const item of items) {
         const product = db.products.find((p) => p.id === item.id);
         if (
@@ -77,10 +115,11 @@ export function LedgerProvider({ children }) {
         id: generateId(),
         number: `INV-${db.seq}`,
         date: new Date().toISOString(),
+        billType,
         customer: resolvedCustomer,
         items,
         discount,
-        ...calculateTotals(items, discount),
+        ...calculateTotals(items, discount, billType === 'tax'),
       };
 
       setDb((prev) => ({
@@ -103,6 +142,55 @@ export function LedgerProvider({ children }) {
     [db.products, db.seq]
   );
 
+  const createPurchase = useCallback(
+    ({ supplierName, supplierPhone, refNo, items }) => {
+      for (const item of items) {
+        if (!Number.isInteger(item.qty) || item.qty < 1) {
+          throw new Error(`Enter a valid whole quantity for ${item.name}`);
+        }
+        if (!(item.rate >= 0)) {
+          throw new Error(`Enter a valid purchase rate for ${item.name}`);
+        }
+      }
+
+      const totals = calculateTotals(
+        items.map((item) => ({
+          price: item.rate,
+          qty: item.qty,
+          gst: item.gst,
+        })),
+        0,
+        true
+      );
+
+      const purchase = {
+        id: generateId(),
+        number: `PUR-${db.purchaseSeq ?? 1003}`,
+        date: new Date().toISOString(),
+        supplierName,
+        supplierPhone,
+        refNo,
+        items,
+        ...totals,
+      };
+
+      setDb((prev) => ({
+        ...prev,
+        purchaseSeq: (prev.purchaseSeq ?? 1003) + 1,
+        purchases: [purchase, ...(prev.purchases ?? [])],
+        products: prev.products.map((product) => ({
+          ...product,
+          stock:
+            product.stock +
+            (items.find((item) => item.id === product.id)?.qty || 0),
+        })),
+      }));
+
+      return purchase;
+    },
+    [db.purchaseSeq]
+  );
+
   return (
     <LedgerContext.Provider
       value={{
@@ -110,7 +198,9 @@ export function LedgerProvider({ children }) {
         save,
         remove,
         reset,
+        addCategory,
         createInvoice,
+        createPurchase,
         toast,
         toastMsg,
         activeInvoice,

@@ -10,7 +10,7 @@ import {
 
 const NEW_CUSTOMER_VALUE = '__new__';
 
-export default function BillingPage() {
+export default function BillingPage({ billType = 'tax', go }) {
   const { db, createInvoice, toast, view } = useLedger();
   const [customerId, setCustomerId] = useState('');
   const [newCustomer, setNewCustomer] = useState({});
@@ -18,6 +18,7 @@ export default function BillingPage() {
   const [cart, setCart] = useState([]);
   const [discountInput, setDiscountInput] = useState('');
 
+  const isTaxBill = billType === 'tax';
   const isNewCustomer = customerId === NEW_CUSTOMER_VALUE;
 
   const lineItems = cart.flatMap((entry) => {
@@ -26,7 +27,7 @@ export default function BillingPage() {
   });
 
   const discount = Math.min(100, Math.max(0, Number(discountInput) || 0));
-  const totals = calculateTotals(lineItems, discount);
+  const totals = calculateTotals(lineItems, discount, isTaxBill);
 
   const addProduct = (productId) => {
     if (productId && !cart.some((item) => item.id === productId)) {
@@ -57,7 +58,7 @@ export default function BillingPage() {
 
       if (!lineItems.length) throw new Error('Add at least one product');
 
-      const invoice = createInvoice(customer, lineItems, discount);
+      const invoice = createInvoice(customer, lineItems, discount, billType);
       setCart([]);
       setCustomerId('');
       setNewCustomer({});
@@ -74,189 +75,232 @@ export default function BillingPage() {
     }
   };
 
+  const tableHead = isTaxBill
+    ? ['Item', 'Rate', 'Qty', 'GST', 'Amount', '']
+    : ['Item', 'Rate', 'Qty', 'Amount', ''];
+
+  const summaryRows = isTaxBill
+    ? [
+        ['Subtotal', totals.subtotal],
+        ['Discount', -totals.off],
+        ['CGST', totals.tax / 2],
+        ['SGST', totals.tax / 2],
+      ]
+    : [
+        ['Subtotal', totals.subtotal],
+        ['Discount', -totals.off],
+      ];
+
   return (
-    <div className="grid lg:grid-cols-[1fr_320px] gap-4 items-start">
-      <div className="space-y-3 min-w-0">
-        <div className="grid sm:grid-cols-2 gap-2">
-          <div className="flex gap-2">
+    <div className="space-y-4">
+      {go && (
+        <div className="flex md:hidden gap-2">
+          <button
+            type="button"
+            onClick={() => go('billing-tax')}
+            className={`btn flex-1 ${isTaxBill ? '' : 'ghost'}`}
+          >
+            Tax Bill
+          </button>
+          <button
+            type="button"
+            onClick={() => go('billing-nontax')}
+            className={`btn flex-1 ${!isTaxBill ? '' : 'ghost'}`}
+          >
+            Non Tax Bill
+          </button>
+        </div>
+      )}
+
+      <div className="grid lg:grid-cols-[1fr_320px] gap-4 items-start">
+        <div className="space-y-3 min-w-0">
+          <div className="grid sm:grid-cols-2 gap-2">
+            <div className="flex gap-2">
+              <select
+                aria-label="Customer"
+                className="input"
+                value={customerId}
+                onChange={(e) => handleCustomerSelect(e.target.value)}
+              >
+                <option value="">Select customer</option>
+                <option value={NEW_CUSTOMER_VALUE}>+ New customer</option>
+                {db.customers.map((customer) => (
+                  <option key={customer.id} value={customer.id}>
+                    {customer.name}, {customer.company}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`btn shrink-0 ${isNewCustomer ? '' : 'ghost'}`}
+                onClick={() =>
+                  handleCustomerSelect(isNewCustomer ? '' : NEW_CUSTOMER_VALUE)
+                }
+                title={
+                  isNewCustomer
+                    ? 'Switch to existing customer'
+                    : 'Create new customer'
+                }
+              >
+                <UserPlus size={16} />
+                <span className="hidden sm:inline">
+                  {isNewCustomer ? 'Cancel' : 'New'}
+                </span>
+              </button>
+            </div>
+
             <select
-              aria-label="Customer"
+              aria-label="Add product"
               className="input"
-              value={customerId}
-              onChange={(e) => handleCustomerSelect(e.target.value)}
+              value=""
+              onChange={(e) => addProduct(e.target.value)}
             >
-              <option value="">Select customer</option>
-              <option value={NEW_CUSTOMER_VALUE}>+ New customer</option>
-              {db.customers.map((customer) => (
-                <option key={customer.id} value={customer.id}>
-                  {customer.name}, {customer.company}
+              <option value="">Add a product</option>
+              {db.products.map((product) => (
+                <option
+                  key={product.id}
+                  value={product.id}
+                  disabled={!product.stock}
+                >
+                  {product.name} ({product.stock} in stock)
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              className={`btn shrink-0 ${isNewCustomer ? '' : 'ghost'}`}
-              onClick={() =>
-                handleCustomerSelect(isNewCustomer ? '' : NEW_CUSTOMER_VALUE)
-              }
-              title={
-                isNewCustomer
-                  ? 'Switch to existing customer'
-                  : 'Create new customer'
-              }
-            >
-              <UserPlus size={16} />
-              <span className="hidden sm:inline">
-                {isNewCustomer ? 'Cancel' : 'New'}
-              </span>
-            </button>
           </div>
 
-          <select
-            aria-label="Add product"
-            className="input"
-            value=""
-            onChange={(e) => addProduct(e.target.value)}
-          >
-            <option value="">Add a product</option>
-            {db.products.map((product) => (
-              <option
-                key={product.id}
-                value={product.id}
-                disabled={!product.stock}
-              >
-                {product.name} ({product.stock} in stock)
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {isNewCustomer && (
-          <div className="card p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-sm">
-                New customer details (auto-saved on invoice creation)
-              </h2>
-              <button
-                type="button"
-                className="text-xs text-[#3d5a80] font-medium"
-                onClick={() => handleCustomerSelect('')}
-              >
-                Select existing instead
-              </button>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {CUSTOMER_FIELDS.map(([key, label, type = 'text']) => (
-                <label
-                  key={key}
-                  className={`text-sm text-slate-600 ${
-                    key === 'address' ? 'sm:col-span-2' : ''
-                  }`}
-                >
-                  {label}
-                  <input
-                    className="input mt-1"
-                    type={type}
-                    value={newCustomer[key] ?? ''}
-                    onChange={(e) => {
-                      setNewCustomer({ ...newCustomer, [key]: e.target.value });
-                      if (customerErrors[key]) {
-                        setCustomerErrors({ ...customerErrors, [key]: '' });
-                      }
-                    }}
-                  />
-                  {customerErrors[key] && (
-                    <span className="text-rose-700 text-xs">
-                      {customerErrors[key]}
-                    </span>
-                  )}
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <DataTable head={['Item', 'Rate', 'Qty', 'GST', 'Amount', '']}>
-          {lineItems.map((item) => (
-            <tr key={item.id}>
-              <td>
-                {item.name}
-                {item.qty > item.stock && (
-                  <div className="text-xs text-rose-700">
-                    Only {item.stock} in stock
-                  </div>
-                )}
-              </td>
-              <td>{formatCurrency(item.price)}</td>
-              <td>
-                <input
-                  aria-label="Quantity"
-                  type="number"
-                  min="1"
-                  max={item.stock}
-                  className="input !w-20"
-                  value={cart.find((c) => c.id === item.id).qty}
-                  onChange={(e) =>
-                    setCart(
-                      cart.map((c) =>
-                        c.id === item.id ? { ...c, qty: e.target.value } : c
-                      )
-                    )
-                  }
-                />
-              </td>
-              <td>{item.gst}%</td>
-              <td>{formatCurrency(item.price * item.qty)}</td>
-              <td>
+          {isNewCustomer && (
+            <div className="card p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-sm">
+                  New customer details (auto-saved on invoice creation)
+                </h2>
                 <button
-                  aria-label="Remove"
-                  onClick={() => setCart(cart.filter((c) => c.id !== item.id))}
+                  type="button"
+                  className="text-xs text-[#3d5a80] font-medium"
+                  onClick={() => handleCustomerSelect('')}
                 >
-                  <Trash2 size={16} />
+                  Select existing instead
                 </button>
-              </td>
-            </tr>
-          ))}
-        </DataTable>
-      </div>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {CUSTOMER_FIELDS.map(([key, label, type = 'text']) => (
+                  <label
+                    key={key}
+                    className={`text-sm text-slate-600 ${
+                      key === 'address' ? 'sm:col-span-2' : ''
+                    }`}
+                  >
+                    {label}
+                    <input
+                      className="input mt-1"
+                      type={type}
+                      value={newCustomer[key] ?? ''}
+                      onChange={(e) => {
+                        setNewCustomer({
+                          ...newCustomer,
+                          [key]: e.target.value,
+                        });
+                        if (customerErrors[key]) {
+                          setCustomerErrors({ ...customerErrors, [key]: '' });
+                        }
+                      }}
+                    />
+                    {customerErrors[key] && (
+                      <span className="text-rose-700 text-xs">
+                        {customerErrors[key]}
+                      </span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
 
-      <div className="card p-5 space-y-3 text-sm">
-        <label className="block">
-          Discount %
-          <input
-            type="number"
-            min="0"
-            max="100"
-            className="input mt-1"
-            value={discountInput}
-            onChange={(e) => setDiscountInput(e.target.value)}
-          />
-        </label>
-
-        {[
-          ['Subtotal', totals.subtotal],
-          ['Discount', -totals.off],
-          ['CGST', totals.tax / 2],
-          ['SGST', totals.tax / 2],
-        ].map(([label, amount]) => (
-          <div key={label} className="flex justify-between text-slate-600">
-            <span>{label}</span>
-            <span>{formatCurrency(amount)}</span>
-          </div>
-        ))}
-
-        <div className="flex justify-between text-xl font-bold border-t border-slate-200 pt-3">
-          <span>Total</span>
-          <span>{formatCurrency(totals.total)}</span>
+          <DataTable head={tableHead}>
+            {lineItems.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  {item.name}
+                  {item.qty > item.stock && (
+                    <div className="text-xs text-rose-700">
+                      Only {item.stock} in stock
+                    </div>
+                  )}
+                </td>
+                <td>{formatCurrency(item.price)}</td>
+                <td>
+                  <input
+                    aria-label="Quantity"
+                    type="number"
+                    min="1"
+                    max={item.stock}
+                    className="input !w-20"
+                    value={cart.find((c) => c.id === item.id).qty}
+                    onChange={(e) =>
+                      setCart(
+                        cart.map((c) =>
+                          c.id === item.id ? { ...c, qty: e.target.value } : c
+                        )
+                      )
+                    }
+                  />
+                </td>
+                {isTaxBill && <td>{item.gst}%</td>}
+                <td>{formatCurrency(item.price * item.qty)}</td>
+                <td>
+                  <button
+                    aria-label="Remove"
+                    onClick={() => setCart(cart.filter((c) => c.id !== item.id))}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
         </div>
 
-        <button className="btn w-full" onClick={handleCreateInvoice}>
-          Create invoice
-        </button>
+        <div className="card p-5 space-y-3 text-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span className="font-semibold text-slate-700">
+              {isTaxBill ? 'Tax Bill Summary' : 'Non-Tax Bill Summary'}
+            </span>
+          </div>
 
-        <p className="text-xs text-slate-500">
-          Illustrative GST for demo use only.
-        </p>
+          <label className="block">
+            Discount %
+            <input
+              type="number"
+              min="0"
+              max="100"
+              className="input mt-1"
+              value={discountInput}
+              onChange={(e) => setDiscountInput(e.target.value)}
+            />
+          </label>
+
+          {summaryRows.map(([label, amount]) => (
+            <div key={label} className="flex justify-between text-slate-600">
+              <span>{label}</span>
+              <span>{formatCurrency(amount)}</span>
+            </div>
+          ))}
+
+          <div className="flex justify-between text-xl font-bold border-t border-slate-200 pt-3">
+            <span>{isTaxBill ? 'Total' : 'Amount'}</span>
+            <span>{formatCurrency(totals.total)}</span>
+          </div>
+
+          <button className="btn w-full" onClick={handleCreateInvoice}>
+            {isTaxBill ? 'Create Tax Invoice' : 'Create Non-Tax Bill'}
+          </button>
+
+          {isTaxBill && (
+            <p className="text-xs text-slate-500">
+              Illustrative GST for demo use only.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

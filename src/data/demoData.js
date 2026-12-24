@@ -1,16 +1,18 @@
 import { calculateTotals } from '../utils/format';
 
-export const STORAGE_KEY = 'ledgerline:v1';
+export const STORAGE_KEY = 'ledgerline:v2';
+
+export const DEMO_CATEGORIES = ['TMT', 'Plumber'];
 
 export const DEMO_PRODUCTS = [
-  ['Ergonomic Task Chair', 'FUR-CH-01', 'Furniture', 8499, 18, 24],
-  ['Height-Adjustable Desk', 'FUR-DK-02', 'Furniture', 18999, 18, 6],
-  ['27-inch QHD Monitor', 'ELE-MN-03', 'Electronics', 21500, 18, 15],
-  ['Wireless Keyboard', 'ELE-KB-04', 'Electronics', 2499, 18, 48],
-  ['USB-C Docking Station', 'ELE-DS-05', 'Electronics', 6799, 18, 4],
-  ['A4 Paper, 5 Reams', 'STA-PP-06', 'Stationery', 1450, 12, 90],
-  ['Executive Notebook Set', 'STA-NB-07', 'Stationery', 699, 12, 0],
-  ['Filter Coffee, 1 kg', 'PAN-CF-08', 'Pantry', 920, 5, 32],
+  ['Fe 550D TMT Bar 8mm', 'TMT-08-01', 'TMT', 620, 18, 120],
+  ['Fe 550D TMT Bar 10mm', 'TMT-10-02', 'TMT', 950, 18, 6],
+  ['Fe 550D TMT Bar 12mm', 'TMT-12-03', 'TMT', 1360, 18, 85],
+  ['Fe 550D TMT Bar 16mm', 'TMT-16-04', 'TMT', 2420, 18, 4],
+  ['GI Binding Wire, 25 kg', 'TMT-BW-05', 'TMT', 2150, 18, 30],
+  ['CPVC Pipe 1-inch (3m)', 'PLM-CP-06', 'Plumber', 480, 18, 64],
+  ['UPVC Elbow 90° Pack', 'PLM-EL-07', 'Plumber', 320, 18, 0],
+  ['Brass Ball Valve 1-inch', 'PLM-BV-08', 'Plumber', 540, 18, 28],
 ].map(([name, sku, category, price, gst, stock], idx) => ({
   id: `p${idx}`,
   name,
@@ -82,10 +84,81 @@ export const DEMO_INVOICES = [6, 5, 4, 3, 2, 1, 0, 0]
   })
   .reverse();
 
+export const DEMO_PURCHASES = [
+  {
+    id: 'pur0',
+    number: 'PUR-1001',
+    date: new Date(Date.now() - 4 * 864e5).toISOString(),
+    supplierName: 'Kamdhenu Steel Depot',
+    supplierPhone: '9835011223',
+    refNo: 'KSD-441',
+    items: [
+      {
+        id: 'p0',
+        name: 'Fe 550D TMT Bar 8mm',
+        sku: 'TMT-08-01',
+        qty: 50,
+        rate: 560,
+        gst: 18,
+      },
+      {
+        id: 'p2',
+        name: 'Fe 550D TMT Bar 12mm',
+        sku: 'TMT-12-03',
+        qty: 40,
+        rate: 1240,
+        gst: 18,
+      },
+    ],
+    ...calculateTotals(
+      [
+        { price: 560, qty: 50, gst: 18 },
+        { price: 1240, qty: 40, gst: 18 },
+      ],
+      0
+    ),
+  },
+  {
+    id: 'pur1',
+    number: 'PUR-1002',
+    date: new Date(Date.now() - 1 * 864e5).toISOString(),
+    supplierName: 'Astral Pipe Distributors',
+    supplierPhone: '9835099887',
+    refNo: 'APD-812',
+    items: [
+      {
+        id: 'p5',
+        name: 'CPVC Pipe 1-inch (3m)',
+        sku: 'PLM-CP-06',
+        qty: 30,
+        rate: 410,
+        gst: 18,
+      },
+      {
+        id: 'p7',
+        name: 'Brass Ball Valve 1-inch',
+        sku: 'PLM-BV-08',
+        qty: 15,
+        rate: 460,
+        gst: 18,
+      },
+    ],
+    ...calculateTotals(
+      [
+        { price: 410, qty: 30, gst: 18 },
+        { price: 460, qty: 15, gst: 18 },
+      ],
+      0
+    ),
+  },
+];
+
 export const INITIAL_DB = {
+  categories: DEMO_CATEGORIES,
   products: DEMO_PRODUCTS,
   customers: DEMO_CUSTOMERS,
   invoices: DEMO_INVOICES,
+  purchases: DEMO_PURCHASES,
   seq: 1009,
+  purchaseSeq: 1003,
 };
-

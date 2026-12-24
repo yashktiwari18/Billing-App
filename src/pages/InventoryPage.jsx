@@ -1,22 +1,14 @@
 import { useState } from 'react';
+import { Plus, Printer } from 'lucide-react';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import Modal from '../components/Modal';
+import PrintReportHeader from '../components/PrintReportHeader';
 import RowActions from '../components/RowActions';
 import SearchInput from '../components/SearchInput';
 import { useLedger } from '../context/LedgerContext';
 import { formatCurrency } from '../utils/format';
-
-const PRODUCT_FIELDS = [
-  ['name', 'Product name'],
-  ['sku', 'SKU'],
-  ['category', 'Category'],
-  ['price', 'Price (₹)', 'number'],
-  ['gst', 'GST %', 'number'],
-  ['stock', 'Stock', 'number'],
-  ['reorder', 'Reorder level', 'number'],
-];
 
 const getStockStatus = (product) =>
   product.stock
@@ -26,12 +18,43 @@ const getStockStatus = (product) =>
     : 'Out of stock';
 
 export default function InventoryPage() {
-  const { db, save, remove, toast } = useLedger();
+  const { db, save, remove, addCategory, toast } = useLedger();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+
+  const categories = [
+    ...new Set([
+      ...(db.categories ?? ['TMT', 'Plumber']),
+      ...db.products.map((p) => p.category),
+    ]),
+  ];
+
+  const handleQuickAddCategory = (name) => {
+    const added = addCategory(name);
+    toast(`Category "${added}" added`);
+    return added;
+  };
+
+  const productFields = [
+    ['name', 'Product name'],
+    ['sku', 'SKU'],
+    [
+      'category',
+      'Category',
+      'select',
+      { options: categories, onAddOption: handleQuickAddCategory },
+    ],
+    ['price', 'Price (₹)', 'number'],
+    ['gst', 'GST %', 'number'],
+    ['stock', 'Stock', 'number'],
+    ['reorder', 'Reorder level', 'number'],
+  ];
 
   const filtered = db.products.filter(
     (p) =>
@@ -39,8 +62,6 @@ export default function InventoryPage() {
       (!categoryFilter || p.category === categoryFilter) &&
       (!statusFilter || getStockStatus(p) === statusFilter)
   );
-
-  const categories = [...new Set(db.products.map((p) => p.category))];
 
   const validateProduct = (values) => ({
     ...(db.products.some(
@@ -52,9 +73,54 @@ export default function InventoryPage() {
     ...(values.gst > 100 && { gst: 'Maximum is 100' }),
   });
 
+  const handleCategoryModalSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      setCategoryError('Category name is required');
+      return;
+    }
+    if (
+      categories.some((cat) => cat.toLowerCase() === trimmed.toLowerCase())
+    ) {
+      setCategoryError('This category already exists');
+      return;
+    }
+    addCategory(trimmed);
+    toast(`Category "${trimmed}" added`);
+    setNewCategoryName('');
+    setCategoryError('');
+    setAddingCategory(false);
+  };
+
+  const totalStockUnits = filtered.reduce((sum, p) => sum + p.stock, 0);
+  const totalStockValue = filtered.reduce(
+    (sum, p) => sum + p.price * p.stock,
+    0
+  );
+  const lowOrOutCount = filtered.filter((p) => p.stock <= p.reorder).length;
+
+  const activeFilters = [
+    search && `Search: "${search}"`,
+    categoryFilter && `Category: ${categoryFilter}`,
+    statusFilter && `Status: ${statusFilter}`,
+  ].filter(Boolean);
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <PrintReportHeader
+        title="Inventory Stock Report"
+        subtitle="Current stock valuation & reorder status"
+        filters={activeFilters.length ? activeFilters : ['All inventory items']}
+        summary={[
+          ['Products Listed', filtered.length],
+          ['Total Units', totalStockUnits],
+          ['Stock Value', formatCurrency(totalStockValue)],
+          ['Low / Out of Stock', lowOrOutCount],
+        ]}
+      />
+
+      <div className="noprint flex flex-wrap gap-2">
         <SearchInput
           label="Search name or SKU"
           value={search}
@@ -83,8 +149,33 @@ export default function InventoryPage() {
           ))}
         </select>
         <button
+          className="btn ghost"
+          onClick={() => {
+            setNewCategoryName('');
+            setCategoryError('');
+            setAddingCategory(true);
+          }}
+        >
+          <Plus size={16} />
+          Add Category
+        </button>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => window.print()}
+        >
+          <Printer size={16} />
+          Print
+        </button>
+        <button
           className="btn"
-          onClick={() => setEditing({ gst: 18, reorder: 8 })}
+          onClick={() =>
+            setEditing({
+              category: categories[0] ?? 'TMT',
+              gst: 18,
+              reorder: 8,
+            })
+          }
         >
           Add product
         </button>
@@ -110,7 +201,7 @@ export default function InventoryPage() {
               >
                 {status}
               </td>
-              <td>
+              <td className="noprint">
                 <RowActions
                   onEdit={() => setEditing(product)}
                   onDelete={() => setDeleting(product)}
@@ -127,7 +218,7 @@ export default function InventoryPage() {
           onClose={() => setEditing(null)}
         >
           <FormModal
-            fields={PRODUCT_FIELDS}
+            fields={productFields}
             initial={editing}
             validate={validateProduct}
             onSubmit={(values) => {
@@ -136,6 +227,41 @@ export default function InventoryPage() {
               toast('Product saved');
             }}
           />
+        </Modal>
+      )}
+
+      {addingCategory && (
+        <Modal title="Add Category" onClose={() => setAddingCategory(false)}>
+          <form onSubmit={handleCategoryModalSubmit} className="space-y-3">
+            <label className="block text-sm text-slate-600">
+              Category name
+              <input
+                className="input mt-1"
+                placeholder="e.g. Cement, Electrical"
+                value={newCategoryName}
+                onChange={(e) => {
+                  setNewCategoryName(e.target.value);
+                  if (categoryError) setCategoryError('');
+                }}
+                autoFocus
+              />
+              {categoryError && (
+                <span className="text-rose-700 text-xs">{categoryError}</span>
+              )}
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => setAddingCategory(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn">
+                Save Category
+              </button>
+            </div>
+          </form>
         </Modal>
       )}
 
@@ -152,4 +278,3 @@ export default function InventoryPage() {
     </div>
   );
 }
-

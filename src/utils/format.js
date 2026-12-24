@@ -13,18 +13,21 @@ export const generateId = () =>
 
 export const round2 = (value) => Math.round(value * 100) / 100;
 
-export function calculateTotals(items, discount = 0) {
+export function calculateTotals(items, discount = 0, includeTax = true) {
   const subtotal = round2(
     items.reduce((sum, item) => sum + item.price * item.qty, 0)
   );
   const off = round2((subtotal * discount) / 100);
-  const tax = round2(
-    items.reduce(
-      (sum, item) =>
-        sum + item.price * item.qty * (1 - discount / 100) * (item.gst / 100),
-      0
-    )
-  );
+  const tax = includeTax
+    ? round2(
+        items.reduce(
+          (sum, item) =>
+            sum +
+            item.price * item.qty * (1 - discount / 100) * (item.gst / 100),
+          0
+        )
+      )
+    : 0;
   return {
     subtotal,
     off,

@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Printer } from 'lucide-react';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import Modal from '../components/Modal';
+import PrintReportHeader from '../components/PrintReportHeader';
 import RowActions from '../components/RowActions';
 import SearchInput from '../components/SearchInput';
 import { useLedger } from '../context/LedgerContext';
@@ -28,14 +30,47 @@ export default function CustomersPage() {
     Object.values(c).join(' ').toLowerCase().includes(search.toLowerCase())
   );
 
+  const totalInvoicesCount = filtered.reduce(
+    (sum, c) => sum + getCustomerInvoices(c).length,
+    0
+  );
+  const totalBilledAll = filtered.reduce(
+    (sum, c) =>
+      sum + getCustomerInvoices(c).reduce((s, inv) => s + inv.total, 0),
+    0
+  );
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <PrintReportHeader
+        title="Customer Directory & Billing Summary"
+        subtitle="Customer contact & total billed statement"
+        filters={search ? [`Search: "${search}"`] : ['All customers']}
+        summary={[
+          ['Customers Listed', filtered.length],
+          ['Total Invoices', totalInvoicesCount],
+          ['Total Billed', formatCurrency(totalBilledAll)],
+          [
+            'Avg / Customer',
+            formatCurrency(filtered.length ? totalBilledAll / filtered.length : 0),
+          ],
+        ]}
+      />
+
+      <div className="noprint flex flex-wrap gap-2">
         <SearchInput
           label="Search customers"
           value={search}
           onChange={setSearch}
         />
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => window.print()}
+        >
+          <Printer size={16} />
+          Print
+        </button>
         <button className="btn" onClick={() => setEditing({})}>
           Add customer
         </button>
@@ -68,7 +103,7 @@ export default function CustomersPage() {
                   {customerInvoices.length} invoices
                 </button>
               </td>
-              <td>
+              <td className="noprint">
                 <RowActions
                   onEdit={() => setEditing(customer)}
                   onDelete={() => setDeleting(customer)}

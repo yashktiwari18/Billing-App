@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Printer } from 'lucide-react';
 import DataTable from '../components/DataTable';
+import PrintReportHeader from '../components/PrintReportHeader';
 import SearchInput from '../components/SearchInput';
 import { useLedger } from '../context/LedgerContext';
 import { formatCurrency, formatDate } from '../utils/format';
@@ -22,9 +24,33 @@ export default function InvoicesPage() {
     );
   });
 
+  const totalAmount = filtered.reduce((sum, inv) => sum + inv.total, 0);
+  const totalTax = filtered.reduce((sum, inv) => sum + (inv.tax || 0), 0);
+  const nonTaxCount = filtered.filter(
+    (inv) => inv.billType === 'non-tax'
+  ).length;
+
+  const activeFilters = [
+    search && `Search: "${search}"`,
+    fromDate && `From: ${fromDate}`,
+    toDate && `To: ${toDate}`,
+  ].filter(Boolean);
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
+      <PrintReportHeader
+        title="Sales & Invoice Register"
+        subtitle="Filtered invoice & billing summary"
+        filters={activeFilters.length ? activeFilters : ['All invoices']}
+        summary={[
+          ['Invoices Listed', filtered.length],
+          ['Tax / Non-Tax', `${filtered.length - nonTaxCount} / ${nonTaxCount}`],
+          ['Total GST', formatCurrency(totalTax)],
+          ['Grand Total', formatCurrency(totalAmount)],
+        ]}
+      />
+
+      <div className="noprint flex flex-wrap gap-2">
         <SearchInput
           label="Search number or customer"
           value={search}
@@ -54,6 +80,14 @@ export default function InvoicesPage() {
         >
           Clear
         </button>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => window.print()}
+        >
+          <Printer size={16} />
+          Print
+        </button>
       </div>
 
       <DataTable
@@ -62,11 +96,18 @@ export default function InvoicesPage() {
       >
         {filtered.map((invoice) => (
           <tr key={invoice.id}>
-            <td className="font-medium">{invoice.number}</td>
+            <td className="font-medium">
+              {invoice.number}
+              {invoice.billType === 'non-tax' && (
+                <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-slate-600">
+                  Non-Tax
+                </span>
+              )}
+            </td>
             <td>{formatDate(invoice.date)}</td>
             <td>{invoice.customer.name}</td>
             <td>{formatCurrency(invoice.total)}</td>
-            <td className="space-x-4 font-semibold text-[#3d5a80]">
+            <td className="noprint space-x-4 font-semibold text-[#3d5a80]">
               <button onClick={() => view(invoice)}>View</button>
               <button onClick={() => exportInvoicePdf(invoice)}>PDF</button>
             </td>

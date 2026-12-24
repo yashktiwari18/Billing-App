@@ -4,8 +4,10 @@ export default function DataTable({ head, children, empty }) {
       <table>
         <thead>
           <tr>
-            {head.map((col) => (
-              <th key={col}>{col}</th>
+            {head.map((col, idx) => (
+              <th key={col || `action-${idx}`} className={col === '' ? 'noprint' : undefined}>
+                {col}
+              </th>
             ))}
           </tr>
         </thead>
