@@ -8,7 +8,12 @@ import PrintReportHeader from '../components/PrintReportHeader';
 import RowActions from '../components/RowActions';
 import SearchInput from '../components/SearchInput';
 import { useLedger } from '../context/LedgerContext';
-import { formatCurrency, formatDate } from '../utils/format';
+import {
+  formatCurrency,
+  formatDate,
+  formatPhone,
+  getInitials,
+} from '../utils/format';
 import {
   CUSTOMER_FIELDS,
   validateCustomerFields,
@@ -89,10 +94,19 @@ export default function CustomersPage() {
           return (
             <tr key={customer.id}>
               <td>
-                <b>{customer.name}</b>
-                <div className="text-slate-500">{customer.company}</div>
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8eef6] text-xs font-bold text-[#3d5a80]">
+                    {getInitials(customer.name)}
+                  </span>
+                  <div>
+                    <b>{customer.name}</b>
+                    <div className="text-slate-500 text-xs">
+                      {customer.company}
+                    </div>
+                  </div>
+                </div>
               </td>
-              <td>{customer.phone}</td>
+              <td>{formatPhone(customer.phone)}</td>
               <td>{customer.email}</td>
               <td>{formatCurrency(totalBilled)}</td>
               <td>

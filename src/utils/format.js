@@ -8,6 +8,22 @@ export const formatDate = (date) =>
     year: 'numeric',
   });
 
+export const formatPhone = (phone) => {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length === 10) {
+    return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+  }
+  return phone;
+};
+
+export const getInitials = (name) =>
+  String(name ?? '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || '?';
+
 export const generateId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 

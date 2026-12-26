@@ -91,28 +91,35 @@ export default function InvoicesPage() {
       </div>
 
       <DataTable
-        head={['Invoice', 'Date', 'Customer', 'Total', '']}
+        head={['Invoice', 'Date', 'Type', 'Customer', 'Total', '']}
         empty={!filtered.length}
       >
-        {filtered.map((invoice) => (
-          <tr key={invoice.id}>
-            <td className="font-medium">
-              {invoice.number}
-              {invoice.billType === 'non-tax' && (
-                <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-slate-600">
-                  Non-Tax
+        {filtered.map((invoice) => {
+          const isNonTax = invoice.billType === 'non-tax';
+          return (
+            <tr key={invoice.id}>
+              <td className="font-medium">{invoice.number}</td>
+              <td>{formatDate(invoice.date)}</td>
+              <td>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    isNonTax
+                      ? 'bg-slate-100 text-slate-700 ring-1 ring-slate-200'
+                      : 'bg-[#e8eef6] text-[#3d5a80] ring-1 ring-[#cbd5e1]'
+                  }`}
+                >
+                  {isNonTax ? 'Non-Tax Bill' : 'Tax Invoice'}
                 </span>
-              )}
-            </td>
-            <td>{formatDate(invoice.date)}</td>
-            <td>{invoice.customer.name}</td>
-            <td>{formatCurrency(invoice.total)}</td>
-            <td className="noprint space-x-4 font-semibold text-[#3d5a80]">
-              <button onClick={() => view(invoice)}>View</button>
-              <button onClick={() => exportInvoicePdf(invoice)}>PDF</button>
-            </td>
-          </tr>
-        ))}
+              </td>
+              <td>{invoice.customer.name}</td>
+              <td>{formatCurrency(invoice.total)}</td>
+              <td className="noprint space-x-4 font-semibold text-[#3d5a80]">
+                <button onClick={() => view(invoice)}>View</button>
+                <button onClick={() => exportInvoicePdf(invoice)}>PDF</button>
+              </td>
+            </tr>
+          );
+        })}
       </DataTable>
     </div>
   );
