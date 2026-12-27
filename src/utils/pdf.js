@@ -68,12 +68,6 @@ export function exportInvoicePdf(invoice) {
     bold: true,
     align: 'right',
   });
-  write(invoice.number, RIGHT, 29, {
-    size: 10,
-    color: INK,
-    bold: true,
-    align: 'right',
-  });
 
   let y = 34;
   sellerLines
@@ -114,7 +108,6 @@ export function exportInvoicePdf(invoice) {
   [
     ['Invoice No', invoice.number],
     ['Invoice Date', formatDate(invoice.date)],
-    ['Bill Type', bill.isNonTax ? 'Non-Tax Bill' : 'GST Tax Invoice'],
     ['Items / Qty', `${invoice.items.length} / ${bill.totalQty}`],
   ].forEach(([name, value], idx) => {
     const rowY = y + 8 + idx * 6;
@@ -135,7 +128,8 @@ export function exportInvoicePdf(invoice) {
   autoTable(doc, {
     startY: y,
     margin: { left: LEFT, right: 210 - RIGHT, top: 22, bottom: 18 },
-    theme: 'plain',
+    theme: 'grid',
+    showFoot: 'lastPage',
     rowPageBreak: 'avoid',
     head: [
       columns.map(([content, , halign]) => ({ content, styles: { halign } })),
@@ -145,6 +139,8 @@ export function exportInvoicePdf(invoice) {
       textColor: [255, 255, 255],
       fontStyle: 'bold',
       fontSize: 8.5,
+      lineColor: LINE,
+      lineWidth: 0.25,
     },
     styles: {
       font: 'helvetica',
@@ -152,8 +148,17 @@ export function exportInvoicePdf(invoice) {
       cellPadding: { top: 2.4, bottom: 2.4, left: 2.5, right: 2.5 },
       textColor: BODY,
       valign: 'middle',
+      lineColor: LINE,
+      lineWidth: 0.25,
     },
-    bodyStyles: { lineColor: [226, 232, 240], lineWidth: { bottom: 0.2 } },
+    footStyles: {
+      fillColor: [241, 245, 249],
+      textColor: INK,
+      fontStyle: 'bold',
+      fontSize: 8.5,
+      lineColor: LINE,
+      lineWidth: 0.25,
+    },
     columnStyles: Object.fromEntries(
       columns.map(([, cellWidth, halign], idx) => [
         idx,
@@ -175,17 +180,39 @@ export function exportInvoicePdf(invoice) {
       ...(bill.isNonTax ? [] : [`${item.gst}%`]),
       formatAmount(item.price * item.qty),
     ]),
+    foot: [
+      [
+        { content: 'Total', styles: { halign: 'right' } },
+        {
+          content: `${invoice.items.length} ${
+            invoice.items.length === 1 ? 'item' : 'items'
+          }`,
+          styles: { halign: 'left' },
+        },
+        { content: String(bill.totalQty), styles: { halign: 'right' } },
+        { content: '-', styles: { halign: 'right' } },
+        ...(bill.isNonTax
+          ? []
+          : [
+              {
+                content: `Rs. ${formatAmount(invoice.tax)}`,
+                styles: { halign: 'right' },
+              },
+            ]),
+        {
+          content: `Rs. ${formatAmount(invoice.subtotal)}`,
+          styles: { halign: 'right' },
+        },
+      ],
+    ],
   });
   y = doc.lastAutoTable.finalY + 7;
 
-  // Keep the totals, GST summary and signature together on one page
+  // Keep the totals and signature together on one page
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   const wordLines = doc.splitTextToSize(bill.words, 98);
-  const leftHeight =
-    8 +
-    wordLines.length * 4.4 +
-    (bill.gstRows.length ? 14 + bill.gstRows.length * 6 : 0);
+  const leftHeight = 8 + wordLines.length * 4.4;
   const rightHeight = bill.summary.length * 6.2 + 14;
   if (y + Math.max(leftHeight, rightHeight) > FOOTER_TOP - 3) {
     doc.addPage();
@@ -196,42 +223,6 @@ export function exportInvoicePdf(invoice) {
   wordLines.forEach((line, idx) => {
     write(line, LEFT, y + 5 + idx * 4.4, { size: 9, color: INK, bold: true });
   });
-
-  if (bill.gstRows.length) {
-    const gstY = y + 8 + wordLines.length * 4.4;
-    label('GST summary (Rs.)', LEFT, gstY);
-    autoTable(doc, {
-      startY: gstY + 2,
-      margin: { left: LEFT, right: 210 - 112 },
-      theme: 'plain',
-      styles: {
-        font: 'helvetica',
-        fontSize: 8,
-        cellPadding: 1.4,
-        halign: 'right',
-        textColor: BODY,
-      },
-      headStyles: { fillColor: [232, 238, 246], textColor: NAVY },
-      bodyStyles: { lineColor: [226, 232, 240], lineWidth: { bottom: 0.2 } },
-      columnStyles: { 0: { halign: 'left', cellWidth: 14 } },
-      head: [
-        [
-          { content: 'Rate', styles: { halign: 'left' } },
-          'Taxable',
-          'CGST',
-          'SGST',
-          'Total tax',
-        ],
-      ],
-      body: bill.gstRows.map((row) => [
-        `${row.rate}%`,
-        formatAmount(row.taxable),
-        formatAmount(row.cgst),
-        formatAmount(row.sgst),
-        formatAmount(row.cgst + row.sgst),
-      ]),
-    });
-  }
 
   let totalY = y;
   bill.summary.forEach(([name, amount, isDeduction]) => {

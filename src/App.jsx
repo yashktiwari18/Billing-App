@@ -4,10 +4,12 @@ import {
   ChevronRight,
   Files,
   LayoutDashboard,
+  Menu,
   Package,
   ReceiptText,
   ShoppingBag,
   Users,
+  X,
 } from 'lucide-react';
 import BrandLogo from './components/BrandLogo';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal';
@@ -46,12 +48,14 @@ export default function App() {
   const { reset, toast, toastMsg, activeInvoice, view } = useLedger();
   const [tab, setTab] = useState('dashboard');
   const [billingOpen, setBillingOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const isBillingTab = tab === 'billing-tax' || tab === 'billing-nontax';
 
   const navigate = (nextTab) => {
     setTab(nextTab);
+    setMobileMenuOpen(false);
     if (nextTab === 'billing-tax' || nextTab === 'billing-nontax') {
       setBillingOpen(true);
     }
@@ -80,6 +84,86 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <header className="noprint md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Open menu"
+          onClick={() => setMobileMenuOpen(true)}
+          className="p-1.5 -ml-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
+        >
+          <Menu size={22} />
+        </button>
+        <BrandLogo />
+      </header>
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-drawer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="noprint fixed inset-0 z-40 bg-slate-900/30 md:hidden"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <motion.aside
+              initial={{ x: -260 }}
+              animate={{ x: 0 }}
+              exit={{ x: -260 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 p-3 flex flex-col overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-2 py-2 mb-3 border-b border-slate-100">
+                <BrandLogo />
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-1 rounded-lg text-slate-500 hover:bg-slate-100"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {[
+                ['dashboard', 'Dashboard', LayoutDashboard],
+                ['inventory', 'Inventory', Package],
+                ['billing-tax', 'Billing — Tax Bill', ReceiptText],
+                ['billing-nontax', 'Billing — Non Tax Bill', ReceiptText],
+                ['invoices', 'Invoices', Files],
+                ['customers', 'Customers', Users],
+                ['purchases', 'Purchase Inventory', ShoppingBag],
+              ].map(([key, label, Icon]) => (
+                <button
+                  key={key}
+                  onClick={() => navigate(key)}
+                  aria-current={tab === key ? 'page' : undefined}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    tab === key
+                      ? 'bg-[#e8eef6] text-[#3d5a80]'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon size={18} />
+                  {label}
+                </button>
+              ))}
+
+              <button
+                className="mt-auto text-xs text-slate-500 p-3 text-left"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setConfirmReset(true);
+                }}
+              >
+                Reset demo data
+              </button>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <motion.nav
         layoutRoot
         layoutScroll
@@ -202,7 +286,7 @@ export default function App() {
         <button
           onClick={() => navigate('invoices')}
           aria-current={tab === 'invoices' ? 'page' : undefined}
-          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
+          className={`hidden md:flex relative isolate items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors font-medium ${
             tab === 'invoices'
               ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
@@ -218,7 +302,7 @@ export default function App() {
         <button
           onClick={() => navigate('customers')}
           aria-current={tab === 'customers' ? 'page' : undefined}
-          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
+          className={`hidden md:flex relative isolate items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors font-medium ${
             tab === 'customers'
               ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
@@ -234,7 +318,7 @@ export default function App() {
         <button
           onClick={() => navigate('purchases')}
           aria-current={tab === 'purchases' ? 'page' : undefined}
-          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
+          className={`hidden md:flex relative isolate items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors font-medium ${
             tab === 'purchases'
               ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'

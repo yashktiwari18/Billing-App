@@ -33,9 +33,6 @@ export default function InvoiceDocument({ invoice }) {
           <div className="text-lg sm:text-2xl font-bold uppercase tracking-wide text-[#3d5a80] leading-tight">
             {title}
           </div>
-          <div className="mt-1 text-sm font-semibold text-slate-900">
-            {invoice.number}
-          </div>
         </div>
       </header>
 
@@ -57,7 +54,6 @@ export default function InvoiceDocument({ invoice }) {
           {[
             ['Invoice No', invoice.number],
             ['Invoice Date', formatDate(invoice.date)],
-            ['Bill Type', isNonTax ? 'Non-Tax Bill' : 'GST Tax Invoice'],
             ['Items / Qty', `${invoice.items.length} / ${totalQty}`],
           ].map(([label, value]) => (
             <div key={label} className="contents">
@@ -70,33 +66,35 @@ export default function InvoiceDocument({ invoice }) {
         </dl>
       </section>
 
-      <table className="bill-items stack-table mt-5">
+      <table className="bill-items stack-table mt-5 border border-slate-300">
         <thead>
           <tr>
-            <th className="num">#</th>
-            <th>Item description</th>
-            <th className="num">Qty</th>
-            <th className="num">Rate (₹)</th>
-            {!isNonTax && <th className="num">GST</th>}
-            <th className="num">Amount (₹)</th>
+            <th className="num !bg-[#3d5a80] !text-white border-r border-slate-300/30">#</th>
+            <th className="!bg-[#3d5a80] !text-white border-r border-slate-300/30">Item description</th>
+            <th className="num !bg-[#3d5a80] !text-white border-r border-slate-300/30">Qty</th>
+            <th className="num !bg-[#3d5a80] !text-white border-r border-slate-300/30">Rate (₹)</th>
+            {!isNonTax && (
+              <th className="num !bg-[#3d5a80] !text-white border-r border-slate-300/30">GST</th>
+            )}
+            <th className="num !bg-[#3d5a80] !text-white">Amount (₹)</th>
           </tr>
         </thead>
         <tbody>
           {invoice.items.map((item, idx) => (
             <tr key={item.id}>
-              <td className="stack-hide num text-slate-500">{idx + 1}</td>
-              <td className="stack-title">
+              <td className="stack-hide num text-slate-500 border-r border-slate-300">{idx + 1}</td>
+              <td className="stack-title border-r border-slate-300">
                 <div className="font-semibold text-slate-900">{item.name}</div>
                 <div className="text-[11px] font-normal text-slate-500">
                   SKU: {item.sku}
                 </div>
               </td>
-              <td data-label="Qty" className="num">{item.qty}</td>
-              <td data-label="Rate (₹)" className="num">
+              <td data-label="Qty" className="num border-r border-slate-300">{item.qty}</td>
+              <td data-label="Rate (₹)" className="num border-r border-slate-300">
                 {formatAmount(item.price)}
               </td>
               {!isNonTax && (
-                <td data-label="GST" className="num">{item.gst}%</td>
+                <td data-label="GST" className="num border-r border-slate-300">{item.gst}%</td>
               )}
               <td data-label="Amount (₹)" className="num font-semibold text-slate-900">
                 {formatAmount(item.price * item.qty)}
@@ -104,6 +102,26 @@ export default function InvoiceDocument({ invoice }) {
             </tr>
           ))}
         </tbody>
+        <tfoot>
+          <tr className="bg-slate-100 font-semibold text-slate-900 border-t-2 border-slate-300">
+            <td className="stack-hide num border-r border-slate-300">Total</td>
+            <td className="border-r border-slate-300">
+              {invoice.items.length} {invoice.items.length === 1 ? 'item' : 'items'}
+            </td>
+            <td data-label="Total Qty" className="num border-r border-slate-300">
+              {totalQty}
+            </td>
+            <td className="stack-hide num border-r border-slate-300">—</td>
+            {!isNonTax && (
+              <td data-label="Total GST" className="num border-r border-slate-300">
+                ₹{formatAmount(invoice.tax)}
+              </td>
+            )}
+            <td data-label="Total Amount" className="num">
+              ₹{formatAmount(invoice.subtotal)}
+            </td>
+          </tr>
+        </tfoot>
       </table>
 
       <div className="bill-closing">
@@ -115,37 +133,6 @@ export default function InvoiceDocument({ invoice }) {
                 {words}
               </div>
             </div>
-            {gstRows.length > 0 && (
-              <div className="overflow-x-auto">
-                <div className={`${LABEL} mb-1`}>GST summary (₹)</div>
-                <table className="bill-gst">
-                  <thead>
-                    <tr>
-                      {['Rate', 'Taxable', 'CGST', 'SGST', 'Total tax'].map(
-                        (col, idx) => (
-                          <th key={col} className={idx ? 'num' : undefined}>
-                            {col}
-                          </th>
-                        )
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {gstRows.map((row) => (
-                      <tr key={row.rate}>
-                        <td>{row.rate}%</td>
-                        <td className="num">{formatAmount(row.taxable)}</td>
-                        <td className="num">{formatAmount(row.cgst)}</td>
-                        <td className="num">{formatAmount(row.sgst)}</td>
-                        <td className="num">
-                          {formatAmount(row.cgst + row.sgst)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
 
           <div className="text-sm">
