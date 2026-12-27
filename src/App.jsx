@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
-  ChevronDown,
   ChevronRight,
   Files,
   LayoutDashboard,
@@ -30,6 +29,18 @@ const PAGE_TITLES = {
   customers: 'Customers',
   purchases: 'Purchase Inventory',
 };
+
+// Active-item background; shared layoutId makes it slide between items
+function NavHighlight({ id, className }) {
+  return (
+    <motion.span
+      layoutId={id}
+      aria-hidden="true"
+      className={`absolute inset-0 -z-10 bg-[#e8eef6] ${className}`}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+    />
+  );
+}
 
 export default function App() {
   const { reset, toast, toastMsg, activeInvoice, view } = useLedger();
@@ -69,7 +80,11 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <nav className="noprint fixed z-30 bg-white border-slate-200 bottom-0 inset-x-0 flex justify-around border-t md:top-0 md:right-auto md:w-56 md:flex-col md:justify-start md:border-r md:p-3">
+      <motion.nav
+        layoutRoot
+        layoutScroll
+        className="noprint fixed z-30 bg-white border-slate-200 bottom-0 inset-x-0 flex justify-around border-t md:top-0 md:right-auto md:w-56 md:flex-col md:justify-start md:border-r md:p-3 md:overflow-y-auto"
+      >
         <div className="hidden md:block px-2 py-3 mb-2 border-b border-slate-100">
           <BrandLogo />
         </div>
@@ -77,12 +92,15 @@ export default function App() {
         <button
           onClick={() => navigate('dashboard')}
           aria-current={tab === 'dashboard' ? 'page' : undefined}
-          className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg text-[11px] md:text-sm font-medium ${
+          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
             tab === 'dashboard'
-              ? 'bg-[#e8eef6] text-[#3d5a80]'
+              ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
+          {tab === 'dashboard' && (
+            <NavHighlight id="nav-active" className="rounded-lg" />
+          )}
           <LayoutDashboard size={18} />
           Dashboard
         </button>
@@ -90,12 +108,15 @@ export default function App() {
         <button
           onClick={() => navigate('inventory')}
           aria-current={tab === 'inventory' ? 'page' : undefined}
-          className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg text-[11px] md:text-sm font-medium ${
+          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
             tab === 'inventory'
-              ? 'bg-[#e8eef6] text-[#3d5a80]'
+              ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
+          {tab === 'inventory' && (
+            <NavHighlight id="nav-active" className="rounded-lg" />
+          )}
           <Package size={18} />
           Inventory
         </button>
@@ -110,62 +131,86 @@ export default function App() {
               }
             }}
             aria-expanded={billingOpen}
-            className={`flex w-full flex-col md:flex-row items-center justify-between gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg text-[11px] md:text-sm font-medium ${
+            className={`relative isolate flex w-full h-full md:h-auto flex-col md:flex-row items-center justify-between gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
               isBillingTab
-                ? 'bg-[#e8eef6] text-[#3d5a80]'
+                ? 'text-[#3d5a80]'
                 : 'text-slate-500 hover:bg-slate-50'
             }`}
           >
+            {isBillingTab && (
+              <NavHighlight id="nav-active" className="rounded-lg" />
+            )}
             <span className="flex flex-col md:flex-row items-center gap-1 md:gap-3">
               <ReceiptText size={18} />
               Billing
             </span>
             <span className="hidden md:inline-flex">
-              {billingOpen ? (
-                <ChevronDown size={15} />
-              ) : (
-                <ChevronRight size={15} />
-              )}
+              <ChevronRight
+                size={15}
+                className={`transition-transform duration-200 ${
+                  billingOpen ? 'rotate-90' : ''
+                }`}
+              />
             </span>
           </button>
 
-          {billingOpen && (
-            <div className="hidden md:flex flex-col gap-1 pl-8 pr-2 pt-1 pb-1">
-              <button
-                onClick={() => navigate('billing-tax')}
-                aria-current={tab === 'billing-tax' ? 'page' : undefined}
-                className={`text-left px-3 py-1.5 rounded-md text-sm font-medium ${
-                  tab === 'billing-tax'
-                    ? 'bg-[#e8eef6] text-[#3d5a80]'
-                    : 'text-slate-500 hover:bg-slate-50'
-                }`}
+          <AnimatePresence initial={false}>
+            {billingOpen && (
+              <motion.div
+                key="billing-submenu"
+                className="hidden md:block overflow-hidden"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
               >
-                Tax Bill
-              </button>
-              <button
-                onClick={() => navigate('billing-nontax')}
-                aria-current={tab === 'billing-nontax' ? 'page' : undefined}
-                className={`text-left px-3 py-1.5 rounded-md text-sm font-medium ${
-                  tab === 'billing-nontax'
-                    ? 'bg-[#e8eef6] text-[#3d5a80]'
-                    : 'text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                Non Tax Bill
-              </button>
-            </div>
-          )}
+                <div className="flex flex-col gap-1 pl-8 pr-2 pt-1 pb-1">
+                  <button
+                    onClick={() => navigate('billing-tax')}
+                    aria-current={tab === 'billing-tax' ? 'page' : undefined}
+                    className={`relative isolate text-left px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                      tab === 'billing-tax'
+                        ? 'text-[#3d5a80]'
+                        : 'text-slate-500 hover:bg-slate-50'
+                    }`}
+                  >
+                    {tab === 'billing-tax' && (
+                      <NavHighlight id="subnav-active" className="rounded-md" />
+                    )}
+                    Tax Bill
+                  </button>
+                  <button
+                    onClick={() => navigate('billing-nontax')}
+                    aria-current={tab === 'billing-nontax' ? 'page' : undefined}
+                    className={`relative isolate text-left px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                      tab === 'billing-nontax'
+                        ? 'text-[#3d5a80]'
+                        : 'text-slate-500 hover:bg-slate-50'
+                    }`}
+                  >
+                    {tab === 'billing-nontax' && (
+                      <NavHighlight id="subnav-active" className="rounded-md" />
+                    )}
+                    Non Tax Bill
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <button
           onClick={() => navigate('invoices')}
           aria-current={tab === 'invoices' ? 'page' : undefined}
-          className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg text-[11px] md:text-sm font-medium ${
+          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
             tab === 'invoices'
-              ? 'bg-[#e8eef6] text-[#3d5a80]'
+              ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
+          {tab === 'invoices' && (
+            <NavHighlight id="nav-active" className="rounded-lg" />
+          )}
           <Files size={18} />
           Invoices
         </button>
@@ -173,12 +218,15 @@ export default function App() {
         <button
           onClick={() => navigate('customers')}
           aria-current={tab === 'customers' ? 'page' : undefined}
-          className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg text-[11px] md:text-sm font-medium ${
+          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
             tab === 'customers'
-              ? 'bg-[#e8eef6] text-[#3d5a80]'
+              ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
+          {tab === 'customers' && (
+            <NavHighlight id="nav-active" className="rounded-lg" />
+          )}
           <Users size={18} />
           Customers
         </button>
@@ -186,12 +234,15 @@ export default function App() {
         <button
           onClick={() => navigate('purchases')}
           aria-current={tab === 'purchases' ? 'page' : undefined}
-          className={`flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-3 md:py-2.5 rounded-lg text-[11px] md:text-sm font-medium ${
+          className={`relative isolate flex flex-col md:flex-row items-center gap-1 md:gap-3 px-1 py-2 md:px-3 md:py-2.5 rounded-lg text-[10px] min-[360px]:text-[11px] md:text-sm transition-colors font-medium ${
             tab === 'purchases'
-              ? 'bg-[#e8eef6] text-[#3d5a80]'
+              ? 'text-[#3d5a80]'
               : 'text-slate-500 hover:bg-slate-50'
           }`}
         >
+          {tab === 'purchases' && (
+            <NavHighlight id="nav-active" className="rounded-lg" />
+          )}
           <ShoppingBag size={18} />
           Purchase Inventory
         </button>
@@ -202,7 +253,7 @@ export default function App() {
         >
           Reset demo data
         </button>
-      </nav>
+      </motion.nav>
 
       <main className="md:ml-56 p-4 md:p-8 pb-24 max-w-7xl">
         <h1 className="noprint text-2xl font-bold mb-5">{PAGE_TITLES[tab]}</h1>
@@ -221,20 +272,25 @@ export default function App() {
         </button>
       </main>
 
-      {activeInvoice && (
-        <InvoiceModal invoice={activeInvoice} onClose={() => view(null)} />
-      )}
+      <AnimatePresence>
+        {activeInvoice && (
+          <InvoiceModal key={activeInvoice.id} invoice={activeInvoice} onClose={() => view(null)} />
+        )}
+      </AnimatePresence>
 
-      {confirmReset && (
-        <ConfirmDeleteModal
-          name="all your changes"
-          onClose={() => setConfirmReset(false)}
-          onYes={() => {
-            reset();
-            toast('Demo data restored');
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {confirmReset && (
+          <ConfirmDeleteModal
+            key="reset"
+            name="all your changes"
+            onClose={() => setConfirmReset(false)}
+            onYes={() => {
+              reset();
+              toast('Demo data restored');
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {toastMsg && (

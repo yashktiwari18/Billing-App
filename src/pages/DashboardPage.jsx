@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Files, IndianRupee, Package, TrendingUp } from 'lucide-react';
+import AnimatedNumber from '../components/AnimatedNumber';
 import { useLedger } from '../context/LedgerContext';
 import { formatCurrency } from '../utils/format';
 
@@ -151,16 +152,18 @@ export default function DashboardPage({ go }) {
   const kpis = [
     [
       'Inventory value',
-      formatCurrency(sumBy(products, (p) => p.price * p.stock)),
+      sumBy(products, (p) => p.price * p.stock),
       'inventory',
       IndianRupee,
+      formatCurrency,
     ],
     ['Total products', products.length, 'inventory', Package],
     [
       currentPeriod.salesLabel,
-      formatCurrency(sumBy(periodInvoices, (inv) => inv.total)),
+      sumBy(periodInvoices, (inv) => inv.total),
       'invoices',
       TrendingUp,
+      formatCurrency,
     ],
     ['Invoices', periodInvoices.length, 'invoices', Files],
   ];
@@ -183,23 +186,29 @@ export default function DashboardPage({ go }) {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map(([label, value, targetTab, Icon]) => (
+        {kpis.map(([label, value, targetTab, Icon, format], idx) => (
           <button
-            key={label}
+            key={idx}
+            style={{ animationDelay: `${idx * 60}ms` }}
             onClick={() => go(targetTab)}
-            className="card p-5 text-left hover:border-[#7c98bd] hover:shadow-sm transition cursor-pointer"
+            className="card card-in min-w-0 p-4 sm:p-5 text-left hover:border-[#7c98bd] hover:shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition cursor-pointer"
           >
             <div className="flex items-center justify-between text-sm text-slate-500">
               <span>{label}</span>
               <Icon size={16} className="text-[#3d5a80]" />
             </div>
-            <div className="text-2xl font-bold mt-2">{value}</div>
+            <div className="text-base min-[360px]:text-xl sm:text-2xl lg:text-xl xl:text-2xl font-bold mt-2 wrap-anywhere">
+              <AnimatedNumber value={value} format={format} />
+            </div>
           </button>
         ))}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
-        <div className="card p-5">
+        <div
+          className="card card-in p-5"
+          style={{ animationDelay: '240ms' }}
+        >
           <h2 className="font-semibold mb-4">{currentPeriod.chartTitle}</h2>
           <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={salesSeries}>
@@ -209,7 +218,10 @@ export default function DashboardPage({ go }) {
           </ResponsiveContainer>
         </div>
 
-        <div className="card p-5">
+        <div
+          className="card card-in p-5"
+          style={{ animationDelay: '300ms' }}
+        >
           <h2 className="font-semibold mb-4">Stock value by category</h2>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={stockByCategory}>
@@ -220,14 +232,17 @@ export default function DashboardPage({ go }) {
         </div>
       </div>
 
-      <div className="card p-5">
+      <div
+        className="card card-in p-5"
+        style={{ animationDelay: '360ms' }}
+      >
         <h2 className="font-semibold mb-2">Low-stock alerts</h2>
         {lowStock.length ? (
           lowStock.map((product) => (
             <button
               key={product.id}
               onClick={() => go('inventory')}
-              className="flex w-full justify-between py-2 border-b border-slate-100 text-sm"
+              className="flex w-full justify-between py-2 border-b border-slate-100 text-sm transition-colors hover:bg-slate-50"
             >
               <span>{product.name}</span>
               <span className="text-amber-700">

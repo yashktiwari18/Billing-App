@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { Printer } from 'lucide-react';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import AnimatedRow from '../components/AnimatedRow';
 import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import Modal from '../components/Modal';
@@ -92,8 +94,8 @@ export default function CustomersPage() {
             0
           );
           return (
-            <tr key={customer.id}>
-              <td>
+            <AnimatedRow key={customer.id}>
+              <td className="stack-title">
                 <div className="flex items-center gap-3">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8eef6] text-xs font-bold text-[#3d5a80]">
                     {getInitials(customer.name)}
@@ -106,83 +108,92 @@ export default function CustomersPage() {
                   </div>
                 </div>
               </td>
-              <td>{formatPhone(customer.phone)}</td>
-              <td>{customer.email}</td>
-              <td>{formatCurrency(totalBilled)}</td>
-              <td>
+              <td data-label="Phone">{formatPhone(customer.phone)}</td>
+              <td data-label="Email" className="stack-full">{customer.email}</td>
+              <td data-label="Billed">{formatCurrency(totalBilled)}</td>
+              <td data-label="History">
                 <button
-                  className="text-[#3d5a80] font-semibold"
+                  className="tap hover:underline text-[#3d5a80] font-semibold"
                   onClick={() => setHistoryCustomer(customer)}
                 >
                   {customerInvoices.length} invoices
                 </button>
               </td>
-              <td className="noprint">
+              <td className="stack-actions noprint">
                 <RowActions
                   onEdit={() => setEditing(customer)}
                   onDelete={() => setDeleting(customer)}
                 />
               </td>
-            </tr>
+            </AnimatedRow>
           );
         })}
       </DataTable>
 
-      {editing && (
-        <Modal
-          title={editing.id ? 'Edit customer' : 'Add customer'}
-          onClose={() => setEditing(null)}
-        >
-          <FormModal
-            fields={CUSTOMER_FIELDS}
-            initial={editing}
-            validate={validateCustomer}
-            onSubmit={(values) => {
-              save('customers', values);
-              setEditing(null);
-              toast('Customer saved');
+      <AnimatePresence>
+        {editing && (
+          <Modal
+            key={editing.id ?? 'new'}
+            title={editing.id ? 'Edit customer' : 'Add customer'}
+            onClose={() => setEditing(null)}
+          >
+            <FormModal
+              fields={CUSTOMER_FIELDS}
+              initial={editing}
+              validate={validateCustomer}
+              onSubmit={(values) => {
+                save('customers', values);
+                setEditing(null);
+                toast('Customer saved');
+              }}
+            />
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {historyCustomer && (
+          <Modal
+            key={historyCustomer.id}
+            title={`${historyCustomer.name}: billing history`}
+            onClose={() => setHistoryCustomer(null)}
+          >
+            {getCustomerInvoices(historyCustomer).length ? (
+              getCustomerInvoices(historyCustomer).map((invoice) => (
+                <button
+                  key={invoice.id}
+                  className="flex w-full justify-between py-3 border-b border-slate-100 text-sm transition-colors hover:bg-slate-50"
+                  onClick={() => {
+                    setHistoryCustomer(null);
+                    view(invoice);
+                  }}
+                >
+                  <span>
+                    {invoice.number}, {formatDate(invoice.date)}
+                  </span>
+                  <b>{formatCurrency(invoice.total)}</b>
+                </button>
+              ))
+            ) : (
+              <p>No invoices yet.</p>
+            )}
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {deleting && (
+          <ConfirmDeleteModal
+            key={deleting.id}
+            name={deleting.name}
+            onClose={() => setDeleting(null)}
+            onYes={() => {
+              remove('customers', deleting.id);
+              toast('Customer deleted');
             }}
           />
-        </Modal>
-      )}
-
-      {historyCustomer && (
-        <Modal
-          title={`${historyCustomer.name}: billing history`}
-          onClose={() => setHistoryCustomer(null)}
-        >
-          {getCustomerInvoices(historyCustomer).length ? (
-            getCustomerInvoices(historyCustomer).map((invoice) => (
-              <button
-                key={invoice.id}
-                className="flex w-full justify-between py-3 border-b border-slate-100 text-sm"
-                onClick={() => {
-                  setHistoryCustomer(null);
-                  view(invoice);
-                }}
-              >
-                <span>
-                  {invoice.number}, {formatDate(invoice.date)}
-                </span>
-                <b>{formatCurrency(invoice.total)}</b>
-              </button>
-            ))
-          ) : (
-            <p>No invoices yet.</p>
-          )}
-        </Modal>
-      )}
-
-      {deleting && (
-        <ConfirmDeleteModal
-          name={deleting.name}
-          onClose={() => setDeleting(null)}
-          onYes={() => {
-            remove('customers', deleting.id);
-            toast('Customer deleted');
-          }}
-        />
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

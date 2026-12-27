@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
+import AnimatedRow from '../components/AnimatedRow';
 import DataTable from '../components/DataTable';
 import { useLedger } from '../context/LedgerContext';
 import { calculateTotals, formatCurrency } from '../utils/format';
@@ -218,8 +219,8 @@ export default function BillingPage({ billType = 'tax', go }) {
 
           <DataTable head={tableHead}>
             {lineItems.map((item) => (
-              <tr key={item.id}>
-                <td>
+              <AnimatedRow key={item.id}>
+                <td className="stack-title">
                   {item.name}
                   {item.qty > item.stock && (
                     <div className="text-xs text-rose-700">
@@ -227,8 +228,8 @@ export default function BillingPage({ billType = 'tax', go }) {
                     </div>
                   )}
                 </td>
-                <td>{formatCurrency(item.price)}</td>
-                <td>
+                <td data-label="Rate">{formatCurrency(item.price)}</td>
+                <td data-label="Qty">
                   <input
                     aria-label="Quantity"
                     type="number"
@@ -245,17 +246,18 @@ export default function BillingPage({ billType = 'tax', go }) {
                     }
                   />
                 </td>
-                {isTaxBill && <td>{item.gst}%</td>}
-                <td>{formatCurrency(item.price * item.qty)}</td>
-                <td>
+                {isTaxBill && <td data-label="GST">{item.gst}%</td>}
+                <td data-label="Amount">{formatCurrency(item.price * item.qty)}</td>
+                <td className="stack-actions">
                   <button
                     aria-label="Remove"
+                    className="tap hover:text-rose-700"
                     onClick={() => setCart(cart.filter((c) => c.id !== item.id))}
                   >
                     <Trash2 size={16} />
                   </button>
                 </td>
-              </tr>
+              </AnimatedRow>
             ))}
           </DataTable>
         </div>

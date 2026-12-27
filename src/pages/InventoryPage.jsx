@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { Plus, Printer } from 'lucide-react';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import AnimatedRow from '../components/AnimatedRow';
 import DataTable from '../components/DataTable';
 import FormModal from '../components/FormModal';
 import Modal from '../components/Modal';
@@ -204,13 +206,13 @@ export default function InventoryPage() {
           const status = getStockStatus(product);
           const style = STATUS_STYLES[status];
           return (
-            <tr key={product.id}>
-              <td className="font-medium">{product.name}</td>
-              <td>{product.sku}</td>
-              <td>{product.category}</td>
-              <td>{formatCurrency(product.price)}</td>
-              <td>{product.stock}</td>
-              <td>
+            <AnimatedRow key={product.id}>
+              <td className="stack-title font-medium">{product.name}</td>
+              <td data-label="SKU">{product.sku}</td>
+              <td data-label="Category">{product.category}</td>
+              <td data-label="Price">{formatCurrency(product.price)}</td>
+              <td data-label="Stock">{product.stock}</td>
+              <td data-label="Status">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${style.pill}`}
                 >
@@ -218,80 +220,88 @@ export default function InventoryPage() {
                   {status}
                 </span>
               </td>
-              <td className="noprint">
+              <td className="stack-actions noprint">
                 <RowActions
                   onEdit={() => setEditing(product)}
                   onDelete={() => setDeleting(product)}
                 />
               </td>
-            </tr>
+            </AnimatedRow>
           );
         })}
       </DataTable>
 
-      {editing && (
-        <Modal
-          title={editing.id ? 'Edit product' : 'Add product'}
-          onClose={() => setEditing(null)}
-        >
-          <FormModal
-            fields={productFields}
-            initial={editing}
-            validate={validateProduct}
-            onSubmit={(values) => {
-              save('products', values);
-              setEditing(null);
-              toast('Product saved');
+      <AnimatePresence>
+        {editing && (
+          <Modal
+            key={editing.id ?? 'new'}
+            title={editing.id ? 'Edit product' : 'Add product'}
+            onClose={() => setEditing(null)}
+          >
+            <FormModal
+              fields={productFields}
+              initial={editing}
+              validate={validateProduct}
+              onSubmit={(values) => {
+                save('products', values);
+                setEditing(null);
+                toast('Product saved');
+              }}
+            />
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {addingCategory && (
+          <Modal key="category" title="Add Category" onClose={() => setAddingCategory(false)}>
+            <form onSubmit={handleCategoryModalSubmit} className="space-y-3">
+              <label className="block text-sm text-slate-600">
+                Category name
+                <input
+                  className="input mt-1"
+                  placeholder="e.g. Cement, Electrical"
+                  value={newCategoryName}
+                  onChange={(e) => {
+                    setNewCategoryName(e.target.value);
+                    if (categoryError) setCategoryError('');
+                  }}
+                  autoFocus
+                />
+                {categoryError && (
+                  <span className="text-rose-700 text-xs">{categoryError}</span>
+                )}
+              </label>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={() => setAddingCategory(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn">
+                  Save Category
+                </button>
+              </div>
+            </form>
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {deleting && (
+          <ConfirmDeleteModal
+            key={deleting.id}
+            name={deleting.name}
+            onClose={() => setDeleting(null)}
+            onYes={() => {
+              remove('products', deleting.id);
+              toast('Product deleted');
             }}
           />
-        </Modal>
-      )}
-
-      {addingCategory && (
-        <Modal title="Add Category" onClose={() => setAddingCategory(false)}>
-          <form onSubmit={handleCategoryModalSubmit} className="space-y-3">
-            <label className="block text-sm text-slate-600">
-              Category name
-              <input
-                className="input mt-1"
-                placeholder="e.g. Cement, Electrical"
-                value={newCategoryName}
-                onChange={(e) => {
-                  setNewCategoryName(e.target.value);
-                  if (categoryError) setCategoryError('');
-                }}
-                autoFocus
-              />
-              {categoryError && (
-                <span className="text-rose-700 text-xs">{categoryError}</span>
-              )}
-            </label>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={() => setAddingCategory(false)}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="btn">
-                Save Category
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-
-      {deleting && (
-        <ConfirmDeleteModal
-          name={deleting.name}
-          onClose={() => setDeleting(null)}
-          onYes={() => {
-            remove('products', deleting.id);
-            toast('Product deleted');
-          }}
-        />
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

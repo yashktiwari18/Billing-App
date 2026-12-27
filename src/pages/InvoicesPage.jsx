@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Printer } from 'lucide-react';
+import AnimatedRow from '../components/AnimatedRow';
 import DataTable from '../components/DataTable';
 import PrintReportHeader from '../components/PrintReportHeader';
 import SearchInput from '../components/SearchInput';
@@ -97,10 +98,10 @@ export default function InvoicesPage() {
         {filtered.map((invoice) => {
           const isNonTax = invoice.billType === 'non-tax';
           return (
-            <tr key={invoice.id}>
-              <td className="font-medium">{invoice.number}</td>
-              <td>{formatDate(invoice.date)}</td>
-              <td>
+            <AnimatedRow key={invoice.id}>
+              <td className="stack-title font-medium">{invoice.number}</td>
+              <td data-label="Date">{formatDate(invoice.date)}</td>
+              <td data-label="Type">
                 <span
                   className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                     isNonTax
@@ -111,13 +112,13 @@ export default function InvoicesPage() {
                   {isNonTax ? 'Non-Tax Bill' : 'Tax Invoice'}
                 </span>
               </td>
-              <td>{invoice.customer.name}</td>
-              <td>{formatCurrency(invoice.total)}</td>
-              <td className="noprint space-x-4 font-semibold text-[#3d5a80]">
-                <button onClick={() => view(invoice)}>View</button>
-                <button onClick={() => exportInvoicePdf(invoice)}>PDF</button>
+              <td data-label="Customer">{invoice.customer.name}</td>
+              <td data-label="Total">{formatCurrency(invoice.total)}</td>
+              <td className="stack-actions noprint space-x-4 font-semibold text-[#3d5a80]">
+                <button className="tap hover:underline" onClick={() => view(invoice)}>View</button>
+                <button className="tap hover:underline" onClick={() => exportInvoicePdf(invoice)}>PDF</button>
               </td>
-            </tr>
+            </AnimatedRow>
           );
         })}
       </DataTable>

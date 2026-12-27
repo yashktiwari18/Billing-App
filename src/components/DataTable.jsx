@@ -1,8 +1,10 @@
+import { AnimatePresence } from 'framer-motion';
+
 export default function DataTable({ head, children, empty }) {
   return (
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
-        <table>
+        <table className="stack-table">
         <thead>
           <tr>
             {head.map((col, idx) => (
@@ -12,7 +14,9 @@ export default function DataTable({ head, children, empty }) {
             ))}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody>
+          <AnimatePresence initial={false}>{children}</AnimatePresence>
+        </tbody>
         </table>
       </div>
       {empty && (
