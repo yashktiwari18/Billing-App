@@ -9,6 +9,7 @@ import {
   ReceiptText,
   ShoppingBag,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import BrandLogo from './components/BrandLogo';
@@ -18,6 +19,7 @@ import { useLedger } from './context/LedgerContext';
 import BillingPage from './pages/BillingPage';
 import CustomersPage from './pages/CustomersPage';
 import DashboardPage from './pages/DashboardPage';
+import DuesPage from './pages/DuesPage';
 import InventoryPage from './pages/InventoryPage';
 import InvoicesPage from './pages/InvoicesPage';
 import PurchasePage from './pages/PurchasePage';
@@ -29,6 +31,7 @@ const PAGE_TITLES = {
   'billing-nontax': 'Billing — Non Tax Bill',
   invoices: 'Invoices',
   customers: 'Customers',
+  dues: 'Dues',
   purchases: 'Purchase Inventory',
 };
 
@@ -75,6 +78,8 @@ export default function App() {
         return <InvoicesPage />;
       case 'customers':
         return <CustomersPage />;
+      case 'dues':
+        return <DuesPage />;
       case 'purchases':
         return <PurchasePage />;
       default:
@@ -133,6 +138,7 @@ export default function App() {
                 ['billing-nontax', 'Billing — Non Tax Bill', ReceiptText],
                 ['invoices', 'Invoices', Files],
                 ['customers', 'Customers', Users],
+                ['dues', 'Dues', Wallet],
                 ['purchases', 'Purchase Inventory', ShoppingBag],
               ].map(([key, label, Icon]) => (
                 <button
@@ -313,6 +319,22 @@ export default function App() {
           )}
           <Users size={18} />
           Customers
+        </button>
+
+        <button
+          onClick={() => navigate('dues')}
+          aria-current={tab === 'dues' ? 'page' : undefined}
+          className={`hidden md:flex relative isolate items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors font-medium ${
+            tab === 'dues'
+              ? 'text-[#3d5a80]'
+              : 'text-slate-500 hover:bg-slate-50'
+          }`}
+        >
+          {tab === 'dues' && (
+            <NavHighlight id="nav-active" className="rounded-lg" />
+          )}
+          <Wallet size={18} />
+          Dues
         </button>
 
         <button

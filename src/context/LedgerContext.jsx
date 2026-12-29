@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   DEMO_CATEGORIES,
+  DEMO_DUES,
   DEMO_PURCHASES,
   INITIAL_DB,
   STORAGE_KEY,
@@ -20,6 +21,7 @@ function loadDb() {
         ? parsed.categories
         : DEMO_CATEGORIES,
       purchases: parsed.purchases ?? DEMO_PURCHASES,
+      dues: parsed.dues ?? DEMO_DUES,
       purchaseSeq: parsed.purchaseSeq ?? 1003,
     };
   } catch {
